@@ -48,6 +48,14 @@ more about named messages. The start named message is sent to all outputs
 used within a patch when the patch is entered, and the stop named message is
 sent to the same outputs when the patch is exited.
 
+## Instrument Program Changes
+
+A patch can also send program changes to one or more output instruments
+when it starts. Each entry specifies an output instrument, a channel, and
+optionally a bank MSB, bank LSB, and program number. If a bank is
+specified the bank change (MSB first, then LSB) is sent before the
+program change.
+
 # Connections
 
 A _connection_ connects an input instrument to an output instrument. Both
@@ -57,12 +65,6 @@ incoming data on that channel from that instrument is ignored _for this
 connection only_. All of that input's channels may be used by other
 connections in the same patch. See [[Patches]] for more detail about how
 connections work.
-
-## Program Changes
-
-A connection can optionally send bank numbers and a program change to its
-output instrument's channel. If a bank is specified, first the bank change
-(MSB first, then LSB) is sent then the program change.
 
 ## Zones
 
@@ -87,10 +89,13 @@ controller number. When min/max values are specified, you can also make sure
 that the 0 and/or 127 values are always passed through even if they're out
 of the min/max range. See [[Patches#controller-mappings]] for more detail.
 
-## System Exclusive Messages
+## Message Filter
 
-Connections filter out sysex messages by default, but can be told to pass
-them through from the connection's input to its output.
+Each connection has a message filter with an independent on/off toggle
+for each MIDI message type: notes, polyphonic pressure, channel pressure,
+program change, pitch bend, controller, song pointer, song select, tune
+request, sysex, clock, start/continue/stop, and system reset. By default
+sysex messages are filtered out; all other types pass through.
 
 # Set Lists
 
@@ -116,15 +121,15 @@ A _trigger_ looks for a particular "trigger input" and performs some action
 when it is seen.
 
 Trigger Inputs:
-- A computer function key
-- A non-sysex MIDI message from a paticular input instrument
+- Any computer key press
+- A non-sysex MIDI message from a particular input instrument
 
-A sigle trigger may respond separately to both a key press and a MIDI
-message.
+A single trigger may respond to both a key press and a MIDI message.
 
 Trigger Actions:
 - Move to next or previous song or patch
-- Send a MIDI panic message
-- Send a "super-panic": a MIDI panic message plus note-off messages for
-  every note on every MIDI channel
+- Toggle the master MIDI clock (start or stop)
+- Send a MIDI panic message (all-notes-off on all channels)
+- Send a "super-panic": individual note-off messages for every note on
+  every MIDI channel
 - Send a named message

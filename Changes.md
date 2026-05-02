@@ -4,9 +4,17 @@
 
 # 1.0.0
 
-- wWidgets-based GUI. Store data in a Sqlite3 database.
+- JUCE-based GUI. Projects saved as JSON (`.kmst` files).
 
-- Master clock.
+- Master MIDI clock with per-song BPM and auto-start option.
+
+- Program changes moved to the patch level (sent when a patch starts),
+  with support for bank MSB and LSB.
+
+- Per-connection message filter with independent toggles for all MIDI
+  message types.
+
+- Velocity curves (linear, exponential, and their inverses).
 
 # 0.0.1
 

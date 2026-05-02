@@ -4,14 +4,6 @@
 > 
 > -- The entire Ig Nobel awards ceremony welcoming speech
 
-----
-
-> Please note: this wiki is copied from the C++ version of KeyMaster that
-> uses wxWidgets and PortMidi. I'll have to update it for this JUCE version,
-> though the features will be largely the same.
-
-----
-
 KeyMaster is a MIDI processing and patching system. It allows a musician
 to reconfigure a MIDI setup instantaneously and modify the MIDI data in real
 time.
@@ -51,53 +43,46 @@ version of [PatchMaster](http://patchmaster.org). The Github repo is
 
 # Requirements
 
-- The [PortMidi](http://portmedia.sourceforge.net/portmidi/) library
-- The [wxWidkgets](https://www.wxwidgets.org/) library
-- The [SQLite3](https://www.sqlite.org/) library (includes with MacOS)
-- A C++11 compiler and the `make` program
+- [JUCE](https://juce.com/) (the `JuceLibraryCode/` directory is included
+  in the repository)
+- Xcode (macOS) with the Command Line Tools package, or an equivalent
+  C++ compiler on other platforms
+- The `make` program
 
 # Installation
 
-Install PortMidi. If you use `brew`, you can install it by running `brew
-install portmidi`.
+On macOS, install Xcode or the Xcode Command Line Tools. Then clone the
+repository and build:
 
-Install wxWidgets. Here are their [installation
-instructions](https://wiki.wxwidgets.org/Install). Even simpler if you use
-`brew` on the Mac: you can install it by running `brew install wxmac`.
+```sh
+make build
+```
 
-SQLite3 comes with MacOS. In case you're on another platform, here is the
-[download page](https://www.sqlite.org/download.html).
+You can also open `Builds/MacOSX/KeyMaster.xcodeproj` directly in Xcode
+and build from there.
 
-Download the KeyMaster code from Github and run `make install`. If you're on
-a Mac, you will need the XCode Command Line Tools package. (I think you will
-be prompted to download them if you don't have them installed already.) If
-you're not running MacOS, you'll have to change a few of the compile-time
-flags in the Makefile first.
+Other useful `make` targets:
 
-By default, `keymaster` will be installed in `/usr/local/bin`. To install it
-elsewhere run `make install bindir=/path/to/desired/dir`.
+```sh
+make run          # build and launch KeyMaster
+make build-tests  # build the test suite
+make test         # build and run the test suite
+make clean        # remove build artifacts
+```
 
 # Running KeyMaster
 
-The terminal command
-```sh
-keymaster --list-devices
-```
-outputs the list of MIDI input and output ports and exits. The short form of
-the `--list-devices` flag is `-l`.
+Launch KeyMaster from the Finder or with `make run`. If no project file
+is open, KeyMaster scans your system for all attached MIDI devices and
+creates a set of starter songs that link them together in various
+combinations.
 
-```sh
-keymaster [keymaster_file.km]
-```
-starts KeyMaster and optionally loads `keymaster_file.km`.
-
-If you start KeyMaster without specifying a save file, it scans your system
-to find all attached MIDI devices and then, as a convenience, creates a
-number of songs that link them together in various combinations.
+Use **File → Open** to load an existing project, or **File → New
+Project** to start from scratch.
 
 # Saves
 
-KeyMaster data is saved into SQLite databases. Feel free to tweak them!
+KeyMaster projects are saved as JSON files with the `.kmst` extension.
 
 # More Information
 

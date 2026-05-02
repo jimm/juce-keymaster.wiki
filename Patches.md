@@ -10,18 +10,29 @@ data.
 
 When a patch becomes active it is called the _current patch_.
 
+## Instrument Program Changes
+
+A patch holds a list of _instrument program changes_ that are sent to
+output instruments when the patch starts. Each entry specifies an output
+instrument, a MIDI channel, and optionally a bank MSB, bank LSB, and
+program number. Bank changes are sent before the program change (MSB
+first, then LSB). Program changes are only sent when both an output
+channel and a program number are specified.
+
 ## Start
 
-When a patch becomes active, two things happen. First its start named
-message, if any, is sent to the all of this patch's output instruments
-as-is. In particular, status bytes' channels are not changed. Second, each
-connection in the patch is started (described below).
+When a patch becomes active, three things happen in order:
+
+1. Its start named message, if any, is sent to all of this patch's output
+   instruments as-is (status bytes' channels are unchanged).
+2. Each instrument program change is sent to its output instrument.
+3. Each connection in the patch is started (described below).
 
 ## Stop
 
 When a patch is stopped, two things happen. First each connection in the
 patch is stopped (described below). Second its stop named message, if any,
-is sent to the all of this patch's output instruments as-is. As with the
+is sent to all of this patch's output instruments as-is. As with the
 start message, status bytes' channels are not changed.
 
 # Connections
@@ -33,12 +44,10 @@ device, making it a simple MIDI through.
 Connections have an input instrument and (optional) input channel, output
 instrument and (optional) output channel, and the following values:
 
-- Program bank numbers (optional)
-- Program change number (optional)
 - Keyboard zone (low/high keys, default is all notes from 0-127)
 - Transpose (default is 0)
 - Velocity curve (default is linear)
-- Sysex filter on/off (on by default, meaning sysex messages are filtered out)
+- Message filter (controls which MIDI message types pass through)
 - Controller mappings
 
 If the input instrument's channel is not specified then all input from that
@@ -91,14 +100,9 @@ All channels for input, one channel for output:
 
 ## Start
 
-When a connection is started, bank and program change messages, if defined,
-are sent to the output instrument, but _only_ if the output instrument has a
-defined output channel number (not "all"). That's because bank and program
-change messages are channel messages so we need to know what channel to send
-them on.
-
-Finally, the connection is attached to its input instrument, so that the
-input instrument starts sending its messages through the connection.
+When a connection is started, it is attached to its input instrument so
+that the input instrument begins sending its messages through the
+connection.
 
 ## Stop
 
@@ -154,21 +158,41 @@ illustratvie example:
 In this case, if the input value was 100 (halfway between 90 and 110) then
 the output value would be 35 (half way between 30 and 40).
 
+## Message Filter
+
+Each connection has a message filter that controls which types of MIDI
+messages pass through it. The filter has an independent on/off toggle for
+each message type:
+
+- Notes (note on, note off)
+- Polyphonic pressure
+- Channel pressure
+- Program change
+- Pitch bend
+- Controller
+- Song pointer
+- Song select
+- Tune request
+- Sysex
+- Clock
+- Start/continue/stop
+- System reset
+
+By default, sysex is filtered out and all other types pass through.
+
 ## Velocity Curves
 
-The default velocity curve is linear. The initially available curves
-are
-- Linear ("lin")
-- Exponential ("exp") - rises slowly at first, then quicker later
-- Half Exponential ("exp/2") - halfway between exponential and linear
-- Inverse Exponential ("-exp") - rises quickly at first, then slower later
-- Half Inverse Exponential ("-exp/2" - halfway between inverse exponential
-  and linear
+The default velocity curve is linear. Built-in curves are:
 
-You can also create your own exponential curves. Unfortunately, there is as
-of yet no way to do so from within KeyMaster. You'd have to encode it as a
-string containing 128 two-digit hex values that are the output values at
-each step. Take a look at the existing values in any KeyMaster database.
+- Linear
+- Exponential — rises slowly at first, then faster
+- Half Exponential — halfway between exponential and linear
+- Inverse Exponential — rises quickly at first, then slower
+- Half Inverse Exponential — halfway between inverse exponential and
+  linear
+
+Custom curves are stored as a 128-entry lookup table (one output value
+for each possible input value 0–127).
 
 # Processing Incoming MIDI Data
 
@@ -196,18 +220,22 @@ instrument causes these things happen:
 An input instrument can be used by more than one connection. Each connection
 can modify the data separately and send it to a different MIDI instrument:
 
+- The connection's message filter is applied first. Any message type that
+  is disabled in the filter is discarded.
+
 - Channel messages (note on, note off, polyphonic pressure, controller,
-  program change, channel pressure, and pitch bend) are ignored if they are
-  not on the input instrument's selected channel for that connection. If no
-  input channel is specified by a connection (the input channel "all"), then
-  all incoming data is accepted.
+  program change, channel pressure, and pitch bend) are ignored if they
+  are not on the input instrument's selected channel for that connection.
+  If no input channel is specified (the input channel "all"), then all
+  incoming data is accepted.
 
-- Note-type messages (note on, note off, and polyphonic pressure) are first
-  checked to see if they are in the current zone. If not, they are filtered
-  out. Next, they are transposed. If the transposed value is out of range
-  (below 0 or above 127) the note message is filtered out.
+- Note-type messages (note on, note off, and polyphonic pressure) are
+  checked against the current zone. If the note is outside the zone it
+  is filtered out. Next, the note is transposed. If the transposed value
+  is out of range (below 0 or above 127) the note message is filtered out.
 
-- Controller messages are processed by the corresponding controller mapping.
+- Controller messages are processed by the corresponding controller
+  mapping.
 
 - All channel messages have their channel changed to the output instrument's
   selected channel, unless it is "all" in which case the channel remains
