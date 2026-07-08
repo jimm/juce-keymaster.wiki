@@ -16,8 +16,6 @@ For external control by a program like
 
 ## Velocity curve editor
 
-## Start/continue/stop buttons in clock panel
-
 ## Start/continue/stop trigger actions
 
 remove toggle_clock when do this
